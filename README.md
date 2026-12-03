@@ -2,7 +2,7 @@
 
 The Equicord Installer allows you to install [Equicord, the cutest Discord Desktop client mod](https://github.com/Equicord/Equicord)
 
-![image](https://i.imgur.com/oHN41ss.png)
+<img width="1620" height="1080" alt="screenshot-1080p" src="https://github.com/user-attachments/assets/d8259e05-607d-4bcf-997e-3c7efc53424f" />
 
 ## Usage
 
