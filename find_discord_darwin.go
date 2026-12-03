@@ -52,6 +52,7 @@ func ParseDiscord(p, branch string) *DiscordInstall {
 }
 
 func FindDiscords() []any {
+	macDiscordScanDenied = false
 	var discords []any
 	bases := []string{
 		"/Applications",
@@ -61,6 +62,7 @@ func FindDiscords() []any {
 
 	for _, branch := range []string{"stable", "ptb", "canary", "dev"} {
 		dirname := macosNames[branch]
+		found := len(discords)
 
 		branchDir := "discord" + branch
 		if branch == "stable" {
@@ -93,6 +95,12 @@ func FindDiscords() []any {
 			if discord := ParseDiscord(p, branch); discord != nil {
 				Log.Debug("Found Discord Install at", p)
 				discords = append(discords, discord)
+			}
+		}
+
+		if len(discords) == found {
+			if _, err := os.ReadDir(path.Join(supportBase, branchDir)); os.IsPermission(err) {
+				macDiscordScanDenied = true
 			}
 		}
 	}
