@@ -303,36 +303,6 @@ jobs:
           CGO_ENABLED=1 GOOS=windows GOARCH=amd64 go build -v -tags "cli" -ldflags "-s -w -X 'equilotl/buildinfo.InstallerGitHash=$(git rev-parse HEAD)' -X 'equilotl/buildinfo.InstallerTag=${{ github.ref_name }}'" -o EquilotlCli.exe
           cp EquilotlCli.exe EquilotlCli-x64.exe # Explicit arch in the name, winget picks installers by it
 
-      - name: Upload artifact
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: Equilotl-windows
-          path: |
-            Equilotl.exe
-            EquilotlCli.exe
-            EquilotlCli-x64.exe
-
-  build-windows-arm64:
-    runs-on: windows-latest # No ARM64 runner needed, the ARM64 binaries are cross-compiled
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Install Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with:
-          go-version: "1.26.2"
-
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~\AppData\Local\go-build
-            ~\go\pkg\mod
-          key: ${{ runner.os }}-arm64-go-${{ hashFiles('**/go.sum') }}
-          restore-keys: |
-            ${{ runner.os }}-arm64-go-
-
       - name: Install llvm-mingw
         shell: pwsh
         run: |
@@ -343,12 +313,6 @@ jobs:
           if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $sha256) { throw "llvm-mingw checksum mismatch" }
           Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP
           "$env:RUNNER_TEMP\llvm-mingw-$version-ucrt-x86_64\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
-
-      - name: Install Go dependencies
-        shell: bash
-        run: |
-          go get -v
-          go install github.com/tc-hib/go-winres@d743268d7ea168077ddd443c4240562d4f5e8c3e
 
       - name: Recreate vendor for ARM64 GUI
         shell: bash
@@ -361,13 +325,13 @@ jobs:
         shell: bash
         run: bash .github/scripts/build-windows-arm64-gui.sh
 
-      - name: Build GUI
+      - name: Build ARM64 GUI
         shell: bash
         run: |
           "$(go env GOPATH)/bin/go-winres" make --arch arm64 --product-version "git-tag"
           CGO_ENABLED=1 GOOS=windows GOARCH=arm64 CC=aarch64-w64-mingw32-clang CXX=aarch64-w64-mingw32-clang++ go build -v -tags "static gui" -ldflags "-s -w -H=windowsgui -extldflags=-static -X 'equilotl/buildinfo.InstallerGitHash=$(git rev-parse HEAD)' -X 'equilotl/buildinfo.InstallerTag=${{ github.ref_name }}'" -o Equilotl-arm64.exe
 
-      - name: Build CLI
+      - name: Build ARM64 CLI
         shell: bash
         run: |
           CGO_ENABLED=0 GOOS=windows GOARCH=arm64 go build -v -tags "cli" -ldflags "-s -w -X 'equilotl/buildinfo.InstallerGitHash=$(git rev-parse HEAD)' -X 'equilotl/buildinfo.InstallerTag=${{ github.ref_name }}'" -o EquilotlCli-arm64.exe
@@ -375,8 +339,11 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: Equilotl-windows-arm64
+          name: Equilotl-windows
           path: |
+            Equilotl.exe
+            EquilotlCli.exe
+            EquilotlCli-x64.exe
             Equilotl-arm64.exe
             EquilotlCli-arm64.exe
 
@@ -388,7 +355,6 @@ jobs:
         build-linux-arm64,
         build-mac-dmg,
         build-windows,
-        build-windows-arm64,
       ]
 
     steps:
@@ -417,12 +383,6 @@ jobs:
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           name: Equilotl-windows
-          path: windows
-
-      - name: "Download Windows ARM64 Artifacts"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with:
-          name: Equilotl-windows-arm64
           path: windows
 
       - name: Delete existing release
