@@ -9,8 +9,13 @@ fi
 glfw_build="$RUNNER_TEMP/glfw-arm64"
 cimgui_build="$RUNNER_TEMP/cimgui-arm64"
 arm64_lib="$GITHUB_WORKSPACE/vendor/github.com/AllenDang/cimgui-go/lib/linux/arm64"
+export PKG_CONFIG_LIBDIR=/usr/lib/aarch64-linux-gnu/pkgconfig:/usr/share/pkgconfig
 
 cmake -S "$cimgui/thirdparty/glfw" -B "$glfw_build" \
+  -DCMAKE_SYSTEM_NAME=Linux \
+  -DCMAKE_SYSTEM_PROCESSOR=aarch64 \
+  -DCMAKE_C_COMPILER=aarch64-linux-gnu-gcc \
+  -DCMAKE_CXX_COMPILER=aarch64-linux-gnu-g++ \
   -DGLFW_BUILD_EXAMPLES=OFF \
   -DGLFW_BUILD_TESTS=OFF \
   -DGLFW_BUILD_DOCS=OFF \
@@ -18,7 +23,11 @@ cmake -S "$cimgui/thirdparty/glfw" -B "$glfw_build" \
   -DGLFW_BUILD_WAYLAND=ON
 cmake --build "$glfw_build" --parallel 4
 
-cmake -S "$cimgui/lib" -B "$cimgui_build"
+cmake -S "$cimgui/lib" -B "$cimgui_build" \
+  -DCMAKE_SYSTEM_NAME=Linux \
+  -DCMAKE_SYSTEM_PROCESSOR=aarch64 \
+  -DCMAKE_C_COMPILER=aarch64-linux-gnu-gcc \
+  -DCMAKE_CXX_COMPILER=aarch64-linux-gnu-g++
 cmake --build "$cimgui_build" --parallel 4
 
 mkdir -p "$arm64_lib"
