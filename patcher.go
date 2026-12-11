@@ -9,6 +9,7 @@ package main
 import (
 	"bytes"
 	"errors"
+	"io"
 	"os"
 	"os/exec"
 	path "path/filepath"
@@ -59,6 +60,7 @@ type DiscordInstall struct {
 	resourcesPath string // app-{VERSION}/resources
 	isPatched     bool
 	isFlatpak     bool
+	phoenixExe    string
 	isOpenAsar    *bool
 	relaunchInfo  *RunningDiscord
 }
@@ -101,6 +103,43 @@ func patchAppAsar(dir string) (err error) {
 
 func (di *DiscordInstall) patch() error {
 	Log.Info("Patching " + di.path + "...")
+	if di.phoenixExe != "" {
+		release, err := GetGithubRelease(PhoenixReleaseUrl, PhoenixReleaseUrl)
+		if err != nil {
+			return err
+		}
+		downloadUrl := ""
+		for _, ass := range release.Assets {
+			if ass.Name == phoenixLibName {
+				downloadUrl = ass.DownloadURL
+				break
+			}
+		}
+		if downloadUrl == "" {
+			return errors.New("Didn't find " + phoenixLibName + " download link")
+		}
+		Log.Debug("Downloading", phoenixLibName)
+		res, err := httpGet(downloadUrl)
+		if err != nil {
+			return err
+		}
+		defer res.Body.Close()
+		if res.StatusCode >= 300 {
+			return errors.New("Failed to download " + phoenixLibName + ": " + res.Status)
+		}
+		lib, err := io.ReadAll(res.Body)
+		if err != nil {
+			return err
+		}
+
+		PreparePatch(di)
+		if err := installPhoenixLib(di.phoenixExe, lib); err != nil {
+			return err
+		}
+		Log.Info("Successfully patched", di.path)
+		di.isPatched = true
+		return nil
+	}
 	if LatestHash != InstalledHash {
 		if err := InstallLatestBuilds(); err != nil {
 			return ErrAlreadyReported
@@ -268,6 +307,15 @@ func (di *DiscordInstall) unpatch() error {
 	Log.Info("Unpatching " + di.path + "...")
 
 	PreparePatch(di)
+
+	if di.phoenixExe != "" {
+		if err := uninstallPhoenixLib(di.phoenixExe); err != nil {
+			return err
+		}
+		Log.Info("Successfully unpatched", di.path)
+		di.isPatched = false
+		return nil
+	}
 
 	if err := unpatchAppAsar(di.resourcesPath); err != nil {
 		return err

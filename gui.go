@@ -1155,6 +1155,9 @@ func renderInstallListSection(candidates []any, maxListHeight float32) g.Widget 
 			if d.isFlatpak {
 				items = append(items, rowAlignedLabel("[Flatpak]", ThemeAccentBlue, badgeFont))
 			}
+			if d.phoenixExe != "" {
+				items = append(items, rowAlignedLabel("[Phoenix]", ThemeAccentOrange, badgeFont))
+			}
 
 			items = append(items, rowAlignedLabel(d.path, ThemeGrey1, pathFont))
 
@@ -1305,7 +1308,7 @@ func renderActionButtons(currentDiscord *DiscordInstall, isOpenAsar bool) g.Widg
 					}
 				}),
 				secondaryButton("Uninstall", btnW, btnH, actionDisabled, "Remove Equicord from the selected Discord install", handleUnpatch),
-				secondaryButton(openAsarLabel, btnW, btnH, actionDisabled, openAsarTip, handleOpenAsar),
+				secondaryButton(openAsarLabel, btnW, btnH, actionDisabled || (currentDiscord != nil && currentDiscord.phoenixExe != ""), openAsarTip, handleOpenAsar),
 			),
 		).Build()
 	})

@@ -71,6 +71,12 @@ func FindDiscords() []any {
 			branchDir = "discorddevelopment"
 		}
 
+		if discord := findPhoenix(path.Join(supportBase, branchDir), branch); discord != nil {
+			Log.Debug("Found Discord Phoenix install at", discord.path)
+			discords = append(discords, discord)
+			continue
+		}
+
 		matches, err := path.Glob(path.Join(supportBase, branchDir, "app-*", dirname))
 		if err == nil {
 			var latest *DiscordInstall

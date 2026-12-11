@@ -577,7 +577,7 @@ func runCustomLocation() (*DiscordInstall, error) {
 }
 
 func formatDiscordSelectItem(install *DiscordInstall, maxItemWidth, maxDetailWidth int) (selectItem, bool) {
-	branch := branchDisplayName(install.branch)
+	branch := branchDisplayName(install.branch) + Ternary(install.phoenixExe != "", " Phoenix", "")
 	sep := " - "
 	badge := ""
 	if install.isPatched {
