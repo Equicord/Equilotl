@@ -44,13 +44,16 @@ func runProgram(model tea.Model) (tea.Model, error) {
 	signal.Notify(sig, syscall.SIGTERM)
 	defer signal.Stop(sig)
 
-	m, err := tea.NewProgram(model).Run()
+	finalModel, err := tea.NewProgram(model, tea.WithAltScreen()).Run()
 	select {
 	case <-sig:
 		os.Exit(1)
 	default:
 	}
-	return m, err
+	if err == nil {
+		fmt.Print(finalModel.View())
+	}
+	return finalModel, err
 }
 
 type selectItem struct {
