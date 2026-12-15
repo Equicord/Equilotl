@@ -104,32 +104,40 @@ func patchAppAsar(dir string) (err error) {
 func (di *DiscordInstall) patch() error {
 	Log.Info("Patching " + di.path + "...")
 	if di.phoenixExe != "" {
-		release, err := GetGithubRelease(PhoenixReleaseUrl, PhoenixReleaseUrl)
-		if err != nil {
-			return err
-		}
-		downloadUrl := ""
-		for _, ass := range release.Assets {
-			if ass.Name == phoenixLibName {
-				downloadUrl = ass.DownloadURL
-				break
+		var lib []byte
+		if libPath := os.Getenv("EQUICORD_PHOENIX_LIB"); libPath != "" {
+			Log.Debug("Using EQUICORD_PHOENIX_LIB", libPath)
+			var err error
+			if lib, err = os.ReadFile(libPath); err != nil {
+				return err
 			}
-		}
-		if downloadUrl == "" {
-			return errors.New("Didn't find " + phoenixLibName + " download link")
-		}
-		Log.Debug("Downloading", phoenixLibName)
-		res, err := httpGet(downloadUrl)
-		if err != nil {
-			return err
-		}
-		defer res.Body.Close()
-		if res.StatusCode >= 300 {
-			return errors.New("Failed to download " + phoenixLibName + ": " + res.Status)
-		}
-		lib, err := io.ReadAll(res.Body)
-		if err != nil {
-			return err
+		} else {
+			release, err := GetGithubRelease(PhoenixReleaseUrl, PhoenixReleaseUrl)
+			if err != nil {
+				return err
+			}
+			downloadUrl := ""
+			for _, ass := range release.Assets {
+				if ass.Name == phoenixLibName {
+					downloadUrl = ass.DownloadURL
+					break
+				}
+			}
+			if downloadUrl == "" {
+				return errors.New("Didn't find " + phoenixLibName + " download link")
+			}
+			Log.Debug("Downloading", phoenixLibName)
+			res, err := httpGet(downloadUrl)
+			if err != nil {
+				return err
+			}
+			defer res.Body.Close()
+			if res.StatusCode >= 300 {
+				return errors.New("Failed to download " + phoenixLibName + ": " + res.Status)
+			}
+			if lib, err = io.ReadAll(res.Body); err != nil {
+				return err
+			}
 		}
 
 		PreparePatch(di)
