@@ -1,0 +1,40 @@
+name: Update AUR package
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to update to, defaults to the latest release"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && !contains(github.event.workflow_run.head_branch, '-'))
+    steps:
+      - name: Install packaging tools
+        run: |
+          pacman -Syu --noconfirm --needed base-devel git openssh sudo pacman-contrib jq
+
+          useradd --create-home builder
+          printf 'builder ALL=(ALL:ALL) NOPASSWD: ALL\n' > /etc/sudoers.d/builder
+          chmod 0440 /etc/sudoers.d/builder
+
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Update AUR package
+        env:
+          PACKAGE: equicord-installer-bin
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_TAG: ${{ inputs.tag || github.event.workflow_run.head_branch }}
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+        run: |
+          sudo -u builder --preserve-env=PACKAGE,AUR_SSH_PRIVATE_KEY,EVENT_NAME,RELEASE_TAG bash .github/scripts/update-aur-pkg.sh
