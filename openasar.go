@@ -36,6 +36,9 @@ func (di *DiscordInstall) IsOpenAsar() (retBool bool) {
 	if di.isOpenAsar != nil {
 		return *di.isOpenAsar
 	}
+	if di.phoenixExe != "" {
+		return false
+	}
 
 	defer func() {
 		Log.Debug("Checking if", di.path, "is using OpenAsar:", retBool)

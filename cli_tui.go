@@ -44,13 +44,16 @@ func runProgram(model tea.Model) (tea.Model, error) {
 	signal.Notify(sig, syscall.SIGTERM)
 	defer signal.Stop(sig)
 
-	m, err := tea.NewProgram(model).Run()
+	finalModel, err := tea.NewProgram(model, tea.WithAltScreen()).Run()
 	select {
 	case <-sig:
 		os.Exit(1)
 	default:
 	}
-	return m, err
+	if err == nil {
+		fmt.Print(finalModel.View())
+	}
+	return finalModel, err
 }
 
 type selectItem struct {
@@ -112,14 +115,8 @@ func (m selectModel) visibleCount(hasDetails bool) int {
 	if hasDetails {
 		reserve += 4
 	}
-	maxVisible := m.height - reserve
-	if maxVisible < 3 {
-		maxVisible = 3
-	}
-	if m.count < maxVisible {
-		return m.count
-	}
-	return maxVisible
+	maxVisible := max(m.height-reserve, 3)
+	return min(m.count, maxVisible)
 }
 
 func (m *selectModel) clampScroll(visible int) {
@@ -194,14 +191,8 @@ func (m selectModel) View() string {
 		return ""
 	}
 
-	maxWidth := m.width - 1
-	if maxWidth < 20 {
-		maxWidth = 20
-	}
+	maxWidth := max(m.width-1, 20)
 	maxItemWidth := maxWidth - 4
-	if maxItemWidth < 10 {
-		maxItemWidth = 10
-	}
 
 	items, hasDetails := m.buildItems(maxItemWidth, maxWidth)
 	if m.done {
@@ -222,11 +213,16 @@ func (m selectModel) View() string {
 	var b strings.Builder
 	if m.outdated {
 		notice := "Installer outdated: select 'Update Equilotl' or run with --update-self"
-		b.WriteString(styleYellow.Sprint(truncateEnd(notice, maxWidth)) + "\n")
+		b.WriteString(styleYellow.Sprint(truncateEnd(notice, maxWidth)))
+		b.WriteByte('\n')
 	}
 
-	b.WriteString(styleFaint.Sprint(truncateEnd(help, maxWidth)) + "\n")
-	b.WriteString(fmt.Sprintf("%s %s:\n", styleCyan.Sprint("?"), styleBold.Sprint(truncateEnd(m.label, maxItemWidth))))
+	b.WriteString(styleFaint.Sprint(truncateEnd(help, maxWidth)))
+	b.WriteByte('\n')
+	fmt.Fprintf(&b, "%s %s:\n",
+		styleCyan.Sprint("?"),
+		styleBold.Sprint(truncateEnd(m.label, maxItemWidth)),
+	)
 
 	for i := m.scroll; i < end; i++ {
 		page := " "
@@ -237,14 +233,20 @@ func (m selectModel) View() string {
 		}
 
 		if i == m.cursor {
-			b.WriteString(fmt.Sprintf("%s %s %s\n", styleFaint.Sprint(page), styleBoldCyan.Sprint(selectArrowIcon()), items[i].active))
+			fmt.Fprintf(&b, "%s %s %s\n",
+				styleFaint.Sprint(page),
+				styleBoldCyan.Sprint(selectArrowIcon()),
+				items[i].active,
+			)
 		} else {
-			b.WriteString(fmt.Sprintf("%s   %s\n", styleFaint.Sprint(page), items[i].inactive))
+			fmt.Fprintf(&b, "%s   %s\n", styleFaint.Sprint(page), items[i].inactive)
 		}
 	}
 
 	if hasDetails && items[m.cursor].details != "" {
-		b.WriteString("\n" + items[m.cursor].details + "\n")
+		b.WriteByte('\n')
+		b.WriteString(items[m.cursor].details)
+		b.WriteByte('\n')
 	}
 
 	return b.String()
@@ -328,20 +330,15 @@ func (m customLocationModel) View() string {
 		return ""
 	}
 
-	maxWidth := m.width - 1
-	if maxWidth < 20 {
-		maxWidth = 20
-	}
+	maxWidth := max(m.width-1, 20)
 
 	if m.done {
 		return fmt.Sprintf("%s %s\n", styleGreen.Sprint(checkIcon()), styleFaint.Sprint(truncateMiddle(m.result.path, maxWidth-4)))
 	}
 
 	label := truncateEnd("Custom Discord Location", maxWidth-14)
-	fieldWidth := maxWidth - len([]rune("? "+label+": ")) - 1
-	if fieldWidth < 5 {
-		fieldWidth = 5
-	}
+	promptWidth := len([]rune("? " + label + ": "))
+	fieldWidth := max(maxWidth-promptWidth-1, 5)
 
 	shown := m.value
 	if len(shown) > fieldWidth {
@@ -354,10 +351,20 @@ func (m customLocationModel) View() string {
 	}
 
 	var b strings.Builder
-	b.WriteString(styleFaint.Sprint(truncateEnd("Enter path to Discord install, Esc to go back", maxWidth)) + "\n")
-	b.WriteString(fmt.Sprintf("%s %s: %s%s\n", styleCyan.Sprint("?"), styleBold.Sprint(label), string(shown), cursor))
+	help := "Enter path to Discord install, Esc to go back"
+	b.WriteString(styleFaint.Sprint(truncateEnd(help, maxWidth)))
+	b.WriteByte('\n')
+	fmt.Fprintf(&b, "%s %s: %s%s\n",
+		styleCyan.Sprint("?"),
+		styleBold.Sprint(label),
+		string(shown),
+		cursor,
+	)
 	if m.errMsg != "" {
-		b.WriteString(fmt.Sprintf("  %s %s\n", styleRed.Sprint(crossIcon()), styleRed.Sprint(truncateEnd(m.errMsg, maxWidth-4))))
+		fmt.Fprintf(&b, "  %s %s\n",
+			styleRed.Sprint(crossIcon()),
+			styleRed.Sprint(truncateEnd(m.errMsg, maxWidth-4)),
+		)
 	}
 	return b.String()
 }

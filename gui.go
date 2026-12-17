@@ -499,7 +499,10 @@ func HandleScuffedInstall() {
 	g.OpenPopup("#scuffed-install")
 }
 
-const fullDiskAccessRetry = "If access is already enabled, remove Equilotl from the list, add it again, and restart the installer."
+const fullDiskAccessNotice = "Open Full Disk Access in System Settings.\n\n" +
+	"If Equilotl is already listed, select it and click (-) to REMOVE it. " +
+	"Just toggling the switch won't work.\n" +
+	"Click (+) to add it back, enable access, then restart the installer."
 
 func fullDiskAccessButton() g.Widget {
 	return fontSemiBold(20).style().To(
@@ -1105,7 +1108,7 @@ func renderInstallListSection(candidates []any, maxListHeight float32) g.Widget 
 				ThemeAccentRed,
 				ThemeBgVisualRed,
 				"Permission denied while looking for Discord",
-				"Enable Full Disk Access for Equilotl in System Settings, then click Refresh. "+fullDiskAccessRetry,
+				fullDiskAccessNotice+"\n\nIf it's not listed, add Equilotl with (+), enable access, then click Refresh.",
 				fullDiskAccessButton(),
 			)
 		}, nil},
@@ -1154,6 +1157,9 @@ func renderInstallListSection(candidates []any, maxListHeight float32) g.Widget 
 			}
 			if d.isFlatpak {
 				items = append(items, rowAlignedLabel("[Flatpak]", ThemeAccentBlue, badgeFont))
+			}
+			if d.phoenixExe != "" {
+				items = append(items, rowAlignedLabel("[Phoenix]", ThemeAccentOrange, badgeFont))
 			}
 
 			items = append(items, rowAlignedLabel(d.path, ThemeGrey1, pathFont))
@@ -1305,7 +1311,7 @@ func renderActionButtons(currentDiscord *DiscordInstall, isOpenAsar bool) g.Widg
 					}
 				}),
 				secondaryButton("Uninstall", btnW, btnH, actionDisabled, "Remove Equicord from the selected Discord install", handleUnpatch),
-				secondaryButton(openAsarLabel, btnW, btnH, actionDisabled, openAsarTip, handleOpenAsar),
+				secondaryButton(openAsarLabel, btnW, btnH, actionDisabled || (currentDiscord != nil && currentDiscord.phoenixExe != ""), openAsarTip, handleOpenAsar),
 			),
 		).Build()
 	})
@@ -1413,7 +1419,8 @@ func renderInstaller() g.Widget {
 			"You're installing OpenAsar at your own risk. If you run into issues with OpenAsar,\n"+
 			"no support will be provided, join the OpenAsar Server instead!\n\n"+
 			"To install OpenAsar, press Accept and click 'Install OpenAsar' again.", "", true),
-		InfoModal("#insufficient-permissions", "Insufficient Permissions", "Enable Full Disk Access for Equilotl in System Settings.\n"+fullDiskAccessRetry),
+		InfoModal("#insufficient-permissions", "Insufficient Permissions",
+			fullDiskAccessNotice+"\n\nIf it's not listed, add Equilotl with (+) and enable access."),
 		PostActionModal("#openasar-patched", "Successfully Installed OpenAsar", "OpenAsar was successfully installed!", "If Discord is still open, fully close it first. Then start it again and verify OpenAsar installed successfully!"),
 		PostActionModal("#openasar-unpatched", "Successfully Uninstalled OpenAsar", "OpenAsar has been uninstalled!", "If Discord is still open, fully close it first. Then start it again and it should be back to stock!"),
 		InfoModal("#invalid-custom-location", "Invalid Location", "The specified location is not a valid Discord install.\nMake sure you select the base folder.\n\nHint: Discord snap is not supported. Use flatpak or .deb."),

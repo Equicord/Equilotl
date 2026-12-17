@@ -12,6 +12,7 @@ import (
 
 const ReleaseUrl = "https://api.github.com/repos/Equicord/Equicord/releases/latest"
 const ReleaseUrlFallback = "https://equicord.org/releases/equicord"
+const PhoenixReleaseUrl = "https://api.github.com/repos/Equicord/Equicord-2/releases/tags/devbuild"
 const InstallerReleaseUrl = "https://api.github.com/repos/Equicord/Equilotl/releases/latest"
 const InstallerReleaseUrlFallback = "https://equicord.org/releases/equilotl"
 

@@ -90,10 +90,25 @@ func FindDiscords() []any {
 
 	for _, branch := range []string{"stable", "ptb", "canary", "dev"} {
 		p := path.Join(appData, windowsNames[branch])
-		if discord := ParseDiscord(p, branch); discord != nil {
+		if discord := findPhoenix(p, branch); discord != nil {
+			Log.Debug("Found Discord Phoenix install at ", p)
+			discords = append(discords, discord)
+		} else if discord := ParseDiscord(p, branch); discord != nil {
 			Log.Debug("Found Discord install at ", p)
 			discords = append(discords, discord)
 		}
+	}
+
+	p := path.Join(appData, "DiscordPhoenix")
+	if exe, channel := parsePhoenixApp(path.Join(p, "app")); exe != "" {
+		Log.Debug("Found Discord Phoenix install at ", p)
+		discords = append(discords, &DiscordInstall{
+			path:          p,
+			branch:        channel,
+			resourcesPath: path.Join(p, "app"),
+			phoenixExe:    exe,
+			isPatched:     isPhoenixPatched(exe),
+		})
 	}
 	return discords
 }
