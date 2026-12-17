@@ -31,10 +31,6 @@ func parsePhoenixApp(dir string) (exe, channel string) {
 }
 
 func findPhoenix(root, branch string) *DiscordInstall {
-	settings, err := os.ReadFile(path.Join(root, "launcher_settings.toml"))
-	if err != nil || !regexp.MustCompile(`(?m)^\s*distribution\s*=\s*"phoenix"`).Match(settings) {
-		return nil
-	}
 	entries, err := os.ReadDir(root)
 	if err != nil {
 		return nil
