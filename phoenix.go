@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"os"
 	path "path/filepath"
-	"regexp"
 	"strings"
 )
 
