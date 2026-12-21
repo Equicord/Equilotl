@@ -8,6 +8,7 @@ package installer
 
 import (
 	"bytes"
+	"equilotl/installer/phoenix"
 	"equilotl/log"
 	"errors"
 	"os"
@@ -274,8 +275,8 @@ func (di *DiscordInstall) Unpatch() error {
 	preparePatch(di)
 
 	if di.IsPhoenix() {
-		if err := uninstallPhoenixLib(di.phoenixExe); err != nil {
-			return err
+		if err := phoenix.Uninstall(di.phoenixExe); err != nil {
+			return checkSharingViolation(err)
 		}
 	} else if cleaned, err := cleanupDesyncedPatchedInstall(di.resourcesPath); err != nil {
 		return err

@@ -1,6 +1,7 @@
 package installer
 
 import (
+	"equilotl/installer/phoenix"
 	"path"
 	"strings"
 )
@@ -52,6 +53,14 @@ func isResourcesFolderValid(dir string) bool {
 
 func isResourcesFolderPatched(dir string) bool {
 	return existsFile(path.Join(dir, "_app.asar"))
+}
+
+func findPhoenix(root, branch string) *DiscordInstall {
+	dir, exe := phoenix.Find(root)
+	if exe == "" {
+		return nil
+	}
+	return &DiscordInstall{Path: root, Branch: branch, resourcesPath: dir, phoenixExe: exe, IsPatched: phoenix.IsPatched(exe)}
 }
 
 func ParseCustomInstall(dir string) *DiscordInstall {

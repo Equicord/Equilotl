@@ -10,7 +10,6 @@ import (
 	"equilotl/buildinfo"
 )
 
-const phoenixReleaseUrl = "https://api.github.com/repos/Equicord/Equicord-2/releases/tags/devbuild"
 const releaseUrl = "https://api.github.com/repos/Equicord/Equicord/releases/latest"
 const releaseUrlFallback = "https://equicord.org/releases/equicord"
 const installerReleaseUrl = "https://api.github.com/repos/Equicord/Equilotl/releases/latest"

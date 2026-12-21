@@ -7,6 +7,7 @@
 package installer
 
 import (
+	"equilotl/installer/internal/appversion"
 	"equilotl/log"
 	"errors"
 	"io/fs"
@@ -99,7 +100,7 @@ func tryAppDir(p, appDirName string) (string, bool, []int, bool) {
 	if !strings.HasPrefix(appDirName, "app-") {
 		return "", false, nil, false
 	}
-	ver := ParseAppVersion(appDirName)
+	ver := appversion.Parse(appDirName)
 	if ver == nil {
 		return "", false, nil, false
 	}
@@ -146,7 +147,7 @@ func parseDiscordNew(p, branch string, isFlatpak bool) *DiscordInstall {
 			if !ok {
 				continue
 			}
-			if resourcesPath == "" || CompareAppVersion(ver, latestVer) > 0 {
+			if resourcesPath == "" || appversion.Compare(ver, latestVer) > 0 {
 				resourcesPath = r
 				isPatched = ip
 				latestVer = ver

@@ -1,4 +1,4 @@
-package installer
+package phoenix
 
 import (
 	"crypto/sha256"
@@ -10,21 +10,21 @@ import (
 	path "path/filepath"
 )
 
-const phoenixLibName = "libequicord.dylib"
+const LibName = "libequicord.dylib"
 
-const phoenixInstallName = "@executable_path/../Frameworks/" + phoenixLibName
+const phoenixInstallName = "@executable_path/../Frameworks/" + LibName
 
 func phoenixPaths(exe string) (contents, frameworks, dylib, backup, appBundle string) {
 	macos := path.Dir(exe)
 	contents = path.Dir(macos)
 	frameworks = path.Join(contents, "Frameworks")
-	dylib = path.Join(frameworks, phoenixLibName)
+	dylib = path.Join(frameworks, LibName)
 	appBundle = path.Dir(contents)
 	backup = appBundle + ".equicord-backup"
 	return
 }
 
-func installPhoenixLib(exe string, lib []byte) error {
+func Install(exe string, lib []byte) error {
 	contents, frameworks, dylib, backup, appBundle := phoenixPaths(exe)
 
 	exeBytes, err := os.ReadFile(exe)
@@ -67,7 +67,7 @@ func installPhoenixLib(exe string, lib []byte) error {
 	}
 
 	entSrc := path.Join(backup, "Discord.orig")
-	if !existsFile(entSrc) {
+	if _, err := os.Stat(entSrc); err != nil {
 		entSrc = exe
 	}
 	entFile := ""
@@ -81,7 +81,7 @@ func installPhoenixLib(exe string, lib []byte) error {
 		defer os.Remove(entFile)
 	}
 
-	log.Patch.Debug("Signing " + phoenixLibName)
+	log.Patch.Debug("Signing " + LibName)
 	if out, err := exec.Command("/usr/bin/codesign", "-f", "-s", "-", dylib).CombinedOutput(); err != nil {
 		return errors.New("codesign dylib failed: " + string(out))
 	}
@@ -104,10 +104,10 @@ func installPhoenixLib(exe string, lib []byte) error {
 	return os.WriteFile(path.Join(backup, "installed.sha256"), []byte(hex.EncodeToString(sum[:])), 0644)
 }
 
-func uninstallPhoenixLib(exe string) error {
+func Uninstall(exe string) error {
 	_, frameworks, dylib, backup, _ := phoenixPaths(exe)
 	orig := path.Join(backup, "Discord.orig")
-	if !existsFile(orig) {
+	if _, err := os.Stat(orig); err != nil {
 		return nil
 	}
 
@@ -146,7 +146,7 @@ func uninstallPhoenixLib(exe string) error {
 	return os.RemoveAll(backup)
 }
 
-func isPhoenixPatched(exe string) bool {
+func IsPatched(exe string) bool {
 	b, err := os.ReadFile(exe)
 	if err != nil {
 		return false

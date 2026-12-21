@@ -1,4 +1,4 @@
-package installer
+package phoenix
 
 import (
 	"bytes"
@@ -13,10 +13,10 @@ import (
 	"strings"
 )
 
-const phoenixLibName = "libequicord.so"
+const LibName = "libequicord.so"
 const phoenixRecordName = "equicord-patch.bak"
 
-func phoenixNeeded() string { return "$ORIGIN/" + phoenixLibName }
+func phoenixNeeded() string { return "$ORIGIN/" + LibName }
 
 type phoenixRecord struct {
 	Regions []phoenixRegion `json:"regions"`
@@ -90,13 +90,13 @@ func phoenixBinary(exe string) (string, error) {
 	return binary, nil
 }
 
-func installPhoenixLib(exe string, lib []byte) error {
+func Install(exe string, lib []byte) error {
 	exe, err := phoenixBinary(exe)
 	if err != nil {
 		return err
 	}
 	dir := filepath.Dir(exe)
-	if err := writeFileAtomic(filepath.Join(dir, phoenixLibName), lib, 0644); err != nil {
+	if err := writeFileAtomic(filepath.Join(dir, LibName), lib, 0644); err != nil {
 		return err
 	}
 
@@ -114,7 +114,7 @@ func installPhoenixLib(exe string, lib []byte) error {
 	if ok, err := hasNeeded(f, ef, phoenixNeeded()); err != nil {
 		return err
 	} else if ok {
-		log.Patch.Info("Phoenix executable already patched, refreshed", phoenixLibName)
+		log.Patch.Info("Phoenix executable already patched, refreshed", LibName)
 		return nil
 	}
 
@@ -138,11 +138,11 @@ func installPhoenixLib(exe string, lib []byte) error {
 	if err := writeFileAtomic(filepath.Join(dir, phoenixRecordName), recData, 0644); err != nil {
 		return err
 	}
-	log.Patch.Info("Patched Phoenix executable to load", phoenixLibName)
+	log.Patch.Info("Patched Phoenix executable to load", LibName)
 	return nil
 }
 
-func uninstallPhoenixLib(exe string) error {
+func Uninstall(exe string) error {
 	exe, err := phoenixBinary(exe)
 	if err != nil {
 		return err
@@ -153,7 +153,7 @@ func uninstallPhoenixLib(exe string) error {
 	data, err := os.ReadFile(recPath)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			os.Remove(filepath.Join(dir, phoenixLibName))
+			os.Remove(filepath.Join(dir, LibName))
 			return nil
 		}
 		return err
@@ -191,11 +191,11 @@ func uninstallPhoenixLib(exe string) error {
 	}
 
 	os.Remove(recPath)
-	os.Remove(filepath.Join(dir, phoenixLibName))
+	os.Remove(filepath.Join(dir, LibName))
 	return nil
 }
 
-func isPhoenixPatched(exe string) bool {
+func IsPatched(exe string) bool {
 	exe, err := phoenixBinary(exe)
 	if err != nil {
 		return false
@@ -227,7 +227,7 @@ func writeExe(exe string, edits []elfEdit, useOrig bool) error {
 	}
 	defer src.Close()
 
-	tmp, err := os.CreateTemp(dir, phoenixLibName+".tmp")
+	tmp, err := os.CreateTemp(dir, LibName+".tmp")
 	if err != nil {
 		return err
 	}

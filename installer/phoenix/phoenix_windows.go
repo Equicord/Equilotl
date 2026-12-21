@@ -1,4 +1,4 @@
-package installer
+package phoenix
 
 import (
 	"debug/pe"
@@ -12,11 +12,12 @@ import (
 	"strings"
 )
 
-const phoenixLibName = "equicord.dll"
+const LibName = "equicord.dll"
 const loadLibrarySearchApplicationDir = 0x0200
 
-func isPhoenixPatched(exe string) bool {
-	return existsFile(path.Join(path.Dir(exe), "version.dll"))
+func IsPatched(exe string) bool {
+	_, err := os.Stat(path.Join(path.Dir(exe), "version.dll"))
+	return err == nil
 }
 
 // Windows only loads version.dll from the app folder with this bit set in DependentLoadFlags (load config + 0x4E).
@@ -46,7 +47,7 @@ func phoenixLoadFlags(exe string) (offset int64, value uint16, build uint32, err
 	return
 }
 
-func installPhoenixLib(exe string, lib []byte) error {
+func Install(exe string, lib []byte) error {
 	app := path.Dir(exe)
 	offset, value, build, err := phoenixLoadFlags(exe)
 	if err != nil {
@@ -66,7 +67,7 @@ func installPhoenixLib(exe string, lib []byte) error {
 	}
 	if err != nil {
 		_ = os.Remove(staged)
-		return checkSharingViolation(err)
+		return err
 	}
 
 	if value&loadLibrarySearchApplicationDir != 0 {
@@ -83,7 +84,7 @@ func installPhoenixLib(exe string, lib []byte) error {
 	return f.Sync()
 }
 
-func uninstallPhoenixLib(exe string) error {
+func Uninstall(exe string) error {
 	app := path.Dir(exe)
 	bak := path.Join(app, "equicord-loadcfg.bak")
 
@@ -105,7 +106,7 @@ func uninstallPhoenixLib(exe string) error {
 	defer f.Close()
 
 	if err = os.Remove(path.Join(app, "version.dll")); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return checkSharingViolation(err)
+		return err
 	}
 
 	if len(saved) >= 2 {

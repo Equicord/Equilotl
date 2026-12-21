@@ -8,6 +8,7 @@ package installer
 
 import (
 	"encoding/json"
+	"equilotl/installer/phoenix"
 	"errors"
 	"fmt"
 	"io"
@@ -207,11 +208,11 @@ func (d *Download) installLatestBuilds() error {
 func (di *DiscordInstall) patchPhoenix(d *Download) error {
 	file := os.Getenv("EQUICORD_PHOENIX_LIB")
 	if file == "" {
-		release, err := getGithubRelease(phoenixReleaseUrl, phoenixReleaseUrl)
+		release, err := getGithubRelease(phoenix.ReleaseURL, phoenix.ReleaseURL)
 		if err != nil {
 			return DownloadError{err}
 		}
-		file, err = d.downloadAsset("", release, phoenixLibName)
+		file, err = d.downloadAsset("", release, phoenix.LibName)
 		if err != nil {
 			return DownloadError{err}
 		}
@@ -225,8 +226,8 @@ func (di *DiscordInstall) patchPhoenix(d *Download) error {
 		return err
 	}
 	preparePatch(di)
-	if err = installPhoenixLib(di.phoenixExe, lib); err != nil {
-		return err
+	if err = phoenix.Install(di.phoenixExe, lib); err != nil {
+		return checkSharingViolation(err)
 	}
 	di.IsPatched = true
 	return nil
