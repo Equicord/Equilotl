@@ -14,27 +14,16 @@ DMG 		?= 0
 
 LDFLAGS 	?= -s -w -X 'equilotl/buildinfo.InstallerGitHash=$(shell git rev-parse HEAD)' -X 'equilotl/buildinfo.InstallerTag=$(VERSION)'
 TAGS    	?= static
-CGO 		:= 0
 POSTFIX 	:=
-WINARCH 	:=
-
-ifeq ($(PLATFORM),windows)
-ifeq ($(ARCH),arm64)
-WINARCH 	:= -arm64
-endif # ARCH
-ifeq ($(GUI),0)
-LDFLAGS 	+= -extldflags=-static
-else
-LDFLAGS 	+= -H=windowsgui -extldflags=-static
-endif # GUI
-endif # PLATFORM
 
 ifeq ($(GUI),0)
 TAGS 		+= cli
 POSTFIX 	:= Cli
-else
-CGO 		:= 1
-endif # GUI
+else ifeq ($(PLATFORM),windows)
+LDFLAGS 	+= -H=windowsgui
+endif
+
+export CGO_ENABLED := 0
 
 # macOS specific
 MACOS_ARCHS := $(ARCH)
@@ -49,8 +38,6 @@ build:
 
 ifeq ($(PLATFORM),darwin)
 	for arch in $(MACOS_ARCHS); do \
-		MACOSX_DEPLOYMENT_TARGET=10.13 \
-		CGO_ENABLED=$(CGO) \
 		GOOS=$(PLATFORM) \
 		GOARCH=$$arch \
 		go build \
@@ -100,17 +87,14 @@ else # GUI
 endif # GUI
 
 else ifeq ($(PLATFORM),windows) # PLATFORM
-	export GOROOT=/mingw64/lib/go
-	export GOPATH=/mingw64
-
-	go-winres make --arch $(ARCH) --product-version "git-tag"
-	CGO_ENABLED=$(CGO) GOOS=$(PLATFORM) GOARCH=$(ARCH) \
+	go-winres make --product-version "git-tag"
+	GOOS=$(PLATFORM) GOARCH=$(ARCH) \
 		go build -v -tags "$(TAGS)" \
 		-ldflags "$(LDFLAGS)" \
-		-o build/Equilotl$(POSTFIX)$(WINARCH).exe
+		-o build/Equilotl$(POSTFIX).exe
 
 else # PLATFORM
-	CGO_ENABLED=$(CGO) GOOS=$(PLATFORM) GOARCH=$(ARCH) go build \
+	GOOS=$(PLATFORM) GOARCH=$(ARCH) go build \
 		-v \
 		-tags "$(TAGS)" \
 		-ldflags "$(LDFLAGS)" \
@@ -123,7 +107,6 @@ GO_FILE_TEMPLATE := $(foreach group,GoFiles CgoFiles,\
 
 test: SHELL := bash
 test: .SHELLFLAGS := -o pipefail -c
-test: export CGO_ENABLED := $(CGO)
 test: export GOOS := $(PLATFORM)
 test: export GOARCH := $(ARCH)
 test: export GOFLAGS := $(GOFLAGS) "-tags=$(TAGS)"
@@ -151,8 +134,6 @@ help:
 		'  DMG=1       Build DMG for macOS' \
 		'  PLATFORM=<os>    Target platform (darwin, windows, linux)' \
 		'  ARCH=<arch>      Target architecture (amd64, arm64, 386, universal (macOS only))' \
-		'  CC=<cc> CXX=<c++>  C/C++ compilers, for a GUI build that cross-compiles' \
-		'                     (e.g. aarch64-w64-mingw32-clang for a Windows ARM64 GUI)' \
 		'  IDENTITY=<id>    Code signing identity for macOS (default: -)' \
 		'  VERSION=<ver>    Version string (default: latest git tag)' \
 		'' \
@@ -160,5 +141,4 @@ help:
 		'  make clean' \
 		'  make PLATFORM=universal GUI=1' \
 		'  make PLATFORM=linux ARCH=amd64' \
-		'  make PLATFORM=windows ARCH=arm64' \
 		'  make GUI=1 VERSION="1.0.0"'
