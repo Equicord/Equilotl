@@ -258,7 +258,7 @@ func (a *app) header() {
 func commitLink(name, repo, hash string) {
 	url := repo + "/commit/" + hash
 	tip := "Open " + name + " commit " + hash + " on GitHub"
-	urlLinkBase(hash, url, tip).Style(semibold)
+	urlLinkBase(hash[:min(len(hash), 9)], url, tip).Style(semibold)
 }
 
 func divider() {
