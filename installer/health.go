@@ -27,7 +27,7 @@ func (di *DiscordInstall) CheckInstall() InstallHealth {
 	if di.IsPhoenix() || (!di.IsPatched && !IsDevInstall) {
 		return InstallHealth{}
 	}
-	invalid := InstallHealth{Issue: "Discord's loader is damaged or points to a different Equicord installation."}
+	invalid := InstallHealth{Issue: "We couldn't tell where Discord loads Equicord from."}
 	target := patcher
 	if di.IsPatched {
 		file := path.Join(di.resourcesPath, "app.asar")
@@ -36,7 +36,7 @@ func (di *DiscordInstall) CheckInstall() InstallHealth {
 		}
 		f, err := os.Open(file)
 		if err != nil {
-			return InstallHealth{Issue: "Discord's Equicord loader is missing or unreadable."}
+			return InstallHealth{Issue: "We couldn't open the file Discord uses to load Equicord."}
 		}
 		loader, err := io.ReadAll(io.LimitReader(f, 64*1024))
 		f.Close()
@@ -56,7 +56,7 @@ func (di *DiscordInstall) CheckInstall() InstallHealth {
 	}
 	if target == patcher && !IsDevInstall {
 		if !BuildsComplete() {
-			return InstallHealth{Issue: "Some Equicord files are missing or empty. Repair will download a fresh copy."}
+			return InstallHealth{Issue: "Equicord is missing or incomplete. Click Repair to download it again."}
 		}
 	} else {
 		if !path.IsAbs(target) || strings.HasPrefix(target, "\\\\") {
@@ -86,9 +86,9 @@ func (di *DiscordInstall) CheckInstall() InstallHealth {
 		id := getFlatpakAppId(di.Path)
 		access, err := exec.CommandContext(ctx, "flatpak", "info", "--file-access="+target, id).Output()
 		if err != nil {
-			log.Scan.Warn("Failed to check Flatpak access", err)
+			log.Scan.Warn("Couldn't check Discord's Flatpak permissions", err)
 		} else if strings.TrimSpace(string(access)) == "hidden" {
-			health.Issue = "Discord Flatpak cannot read Equicord's files. Repair will grant access."
+			health.Issue = "Flatpak is blocking Discord from reading Equicord's files."
 		}
 	}
 	return health
