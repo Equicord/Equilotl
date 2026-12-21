@@ -44,6 +44,9 @@ func (a *app) actionError(target *installer.DiscordInstall, kind action, err err
 	var download installer.DownloadError
 	var dns *net.DNSError
 	switch {
+	case kind == pullRebuild:
+		d.title = "Could not pull and rebuild Equicord"
+		d.support = ""
 	case errors.Is(err, os.ErrPermission):
 		switch runtime.GOOS {
 		case "windows":

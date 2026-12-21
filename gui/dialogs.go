@@ -134,6 +134,7 @@ func (a *app) postAction(target *installer.DiscordInstall, kind action) {
 	messages := map[action]string{
 		build:           "Equicord built",
 		rebuild:         "Equicord rebuilt",
+		pullRebuild:     "Equicord rebuilt",
 		install:         "Equicord installed",
 		update:          "Equicord updated",
 		repair:          "Equicord repaired",

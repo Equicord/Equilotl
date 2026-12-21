@@ -20,6 +20,7 @@ type action string
 const (
 	build           action = "Build Equicord"
 	rebuild         action = "Rebuild Equicord"
+	pullRebuild     action = "Pull & Rebuild"
 	install         action = "Install Equicord"
 	update          action = "Update Equicord"
 	repair          action = "Repair Equicord"
@@ -87,6 +88,9 @@ func (a *app) actions() {
 			filledButton(green),
 			s.Disabled(s.Background(bg3), s.TextColor(grey2)),
 		)
+		if health.DevRoot != "" {
+			add(pullRebuild, "file_download", "Fast-forward the current branch and rebuild Equicord")
+		}
 		if d.IsPatched {
 			add(uninstall, "delete", "Remove Equicord from "+d.DisplayName())
 		}
@@ -165,9 +169,12 @@ func (a *app) perform(kind action) {
 	var op operation
 	var work func() error
 	switch kind {
-	case build, rebuild:
+	case build, rebuild, pullRebuild:
 		op.stage = "Building Equicord"
-		work = func() error { return target.BuildDev(health.DevRoot) }
+		if kind == pullRebuild {
+			op.stage = "Pulling and rebuilding Equicord"
+		}
+		work = func() error { return target.BuildDev(health.DevRoot, kind == pullRebuild) }
 	case install, repair:
 		op.stage = "Patching " + target.DisplayName()
 		op.downloadLabel = "Downloading Equicord"
@@ -201,11 +208,15 @@ func (a *app) perform(kind action) {
 		}
 		a.postAction(&target, kind)
 	}
-	if kind == build || kind == rebuild {
+	if kind == build || kind == rebuild || kind == pullRebuild {
+		message := "Run pnpm run build in " + health.DevRoot + "?"
+		if kind == pullRebuild {
+			message = "Fast-forward the current branch in " + health.DevRoot + " and run pnpm run build?"
+		}
 		a.dialog.Set(&dialog{
 			title:     string(kind) + "?",
 			color:     blue,
-			message:   "Run pnpm run build in " + health.DevRoot + "?",
+			message:   message,
 			confirm:   string(kind),
 			cancel:    "Cancel",
 			onConfirm: func() { a.run(&op, work, done) },
