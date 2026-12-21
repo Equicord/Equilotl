@@ -34,60 +34,22 @@ Linux
 
 ## Building from source
 
-### Prerequisites
-
-You need to install the [Go programming language](https://go.dev/doc/install) and GCC, the GNU Compiler Collection (MinGW on Windows)
-
-<details>
-<summary>Additionally, if you're using Linux, you have to install some additional dependencies:</summary>
-
-The Linux GUI uses the x86-64 GLFW and ImGui libraries bundled with cimgui-go.
-
-```sh
-apt install -y libgl-dev libx11-dev
-dnf install libglvnd-devel libX11-devel
-```
-
-</details>
-
-### Building
-
-#### Install dependencies
-
-```sh
-go mod tidy
-```
+Use Go 1.27.3 or later.
 
 #### Build the GUI
 
-##### Windows
+On Windows, install go-winres and generate the application icon first.
 
-Install [MSYS2](https://www.msys2.org), open the **MSYS2 MINGW64** shell and run:
-
-```sh
-pacman -S --needed git make mingw-w64-x86_64-gcc mingw-w64-x86_64-go
+~~~sh
 go install github.com/tc-hib/go-winres@v0.3.3
-export PATH="$PATH:$(go env GOPATH)/bin"
-make GUI=1
-make GUI=0
-```
+go-winres make
+~~~
 
-This writes `build/Equilotl.exe` and `build/EquilotlCli.exe`. For ARM64, install `mingw-w64-clang-aarch64-clang` and run `make GUI=1 ARCH=arm64 CC=aarch64-w64-mingw32-clang CXX=aarch64-w64-mingw32-clang++`.
+Build the executable from the repository root.
 
-If you'd rather not use MSYS2, any MinGW toolchain works by pointing cgo at it, for example LLVM's clang with a MinGW sysroot:
-
-```sh
-CGO_LDFLAGS=-lwinpthread CC="clang --target=x86_64-w64-windows-gnu" CXX="clang++ --target=x86_64-w64-windows-gnu" \
-  CGO_ENABLED=1 go build -tags "static gui" -ldflags "-s -w -H=windowsgui -extldflags=-static" -o Equilotl.exe
-```
-
-##### Mac / Linux
-
-On Linux the same binary selects X11 or Wayland at startup.
-
-```sh
-make GUI=1
-```
+~~~sh
+CGO_ENABLED=0 go build -o build/Equilotl
+~~~
 
 #### Build the CLI
 

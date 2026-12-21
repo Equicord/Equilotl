@@ -26,7 +26,7 @@ jobs:
       - name: Install Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: "1.26"
+          go-version: "1.27.3"
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -37,34 +37,23 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-go-
 
-      - name: Install Linux dependencies
-        run: |
-          sudo apt update
-          sudo apt install -y pkg-config libsdl2-dev libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libglx-dev libgl1-mesa-dev libxxf86vm-dev libglfw3-dev libwayland-dev libwayland-egl1 libegl-dev libxkbcommon-dev wayland-protocols extra-cmake-modules
-
-      - name: Install Go dependencies
-        run: go get -v
-
-      - name: Recreate vendor dependencies
-        run: go mod vendor
-
       - name: Build GUI (X11)
         run:
-          CGO_ENABLED=1 GOOS=linux GOARCH=amd64 go build -v -tags static -ldflags "-s
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -v -tags static -ldflags "-s
           -w -X 'equilotl/buildinfo.InstallerGitHash=$(git rev-parse
           HEAD)' -X 'equilotl/buildinfo.InstallerTag=${{ github.ref_name }}'" -o
           Equilotl-x11
 
       - name: Build GUI (Wayland)
         run:
-          CGO_ENABLED=1 GOOS=linux GOARCH=amd64 go build -v -tags "static wayland"
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -v -tags "static wayland"
           -ldflags "-s -w -X 'equilotl/buildinfo.InstallerGitHash=$(git
           rev-parse HEAD)' -X 'equilotl/buildinfo.InstallerTag=${{
           github.ref_name }}'" -o Equilotl-wayland
 
       - name: Build GUI (Combined)
         run:
-          CGO_ENABLED=1 GOOS=linux GOARCH=amd64 go build -v -tags "static combined"
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -v -tags "static combined"
           -ldflags "-s -w -X 'equilotl/buildinfo.InstallerGitHash=$(git
           rev-parse HEAD)' -X 'equilotl/buildinfo.InstallerTag=${{
           github.ref_name }}'" -o Equilotl
@@ -100,7 +89,7 @@ jobs:
       - name: Install Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: "1.26"
+          go-version: "1.27.3"
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -111,31 +100,14 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-arm64-go-
 
-      - name: Install Linux GUI dependencies
-        run: |
-          sudo apt update
-          sudo apt install -y build-essential cmake pkg-config libsdl2-dev libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libglx-dev libgl1-mesa-dev libxxf86vm-dev libwayland-dev libwayland-egl1 libegl-dev libxkbcommon-dev wayland-protocols extra-cmake-modules
-
-      - name: Install Go dependencies
-        run: go get -v
-
-      - name: Recreate vendor dependencies
-        run: |
-          go mod vendor
-          git apply --ignore-whitespace patches/linux-arm64.patch
-          python .github/scripts/patch-cimgui-char-type.py
-
-      - name: Build ARM64 GUI libraries
-        run: bash .github/scripts/build-linux-arm64-gui.sh
-
       - name: Build GUI (X11)
-        run: CGO_ENABLED=1 GOOS=linux GOARCH=arm64 go build -v -tags static -ldflags "-s -w -X 'equilotl/buildinfo.InstallerGitHash=$(git rev-parse HEAD)' -X 'equilotl/buildinfo.InstallerTag=${{ github.ref_name }}'" -o Equilotl-x11-arm64
+        run: CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -v -tags static -ldflags "-s -w -X 'equilotl/buildinfo.InstallerGitHash=$(git rev-parse HEAD)' -X 'equilotl/buildinfo.InstallerTag=${{ github.ref_name }}'" -o Equilotl-x11-arm64
 
       - name: Build GUI (Wayland)
-        run: CGO_ENABLED=1 GOOS=linux GOARCH=arm64 go build -v -tags "static wayland" -ldflags "-s -w -X 'equilotl/buildinfo.InstallerGitHash=$(git rev-parse HEAD)' -X 'equilotl/buildinfo.InstallerTag=${{ github.ref_name }}'" -o Equilotl-wayland-arm64
+        run: CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -v -tags "static wayland" -ldflags "-s -w -X 'equilotl/buildinfo.InstallerGitHash=$(git rev-parse HEAD)' -X 'equilotl/buildinfo.InstallerTag=${{ github.ref_name }}'" -o Equilotl-wayland-arm64
 
       - name: Build GUI (Combined)
-        run: CGO_ENABLED=1 GOOS=linux GOARCH=arm64 go build -v -tags "static combined" -ldflags "-s -w -X 'equilotl/buildinfo.InstallerGitHash=$(git rev-parse HEAD)' -X 'equilotl/buildinfo.InstallerTag=${{ github.ref_name }}'" -o Equilotl-arm64
+        run: CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -v -tags "static combined" -ldflags "-s -w -X 'equilotl/buildinfo.InstallerGitHash=$(git rev-parse HEAD)' -X 'equilotl/buildinfo.InstallerTag=${{ github.ref_name }}'" -o Equilotl-arm64
 
       - name: Build CLI
         run: CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -v -tags "cli" -ldflags "-s -w -X 'equilotl/buildinfo.InstallerGitHash=$(git rev-parse HEAD)' -X 'equilotl/buildinfo.InstallerTag=${{ github.ref_name }}'" -o EquilotlCli-linux-arm64
@@ -176,7 +148,7 @@ jobs:
       - name: Install Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: "1.26.2"
+          go-version: "1.27.3"
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -191,7 +163,7 @@ jobs:
         run: brew install sdl2 create-dmg
 
       - name: Install Go dependencies
-        run: go get -v
+        run: go mod download
 
       - name: Import signing certificate
         env:
@@ -238,7 +210,7 @@ jobs:
       - name: Install Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: "1.26.2"
+          go-version: "1.27.3"
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -253,7 +225,7 @@ jobs:
         run: brew install sdl2 create-dmg
 
       - name: Install Go dependencies
-        run: go get -v
+        run: go mod download
 
       - name: Import signing certificate
         env:
@@ -329,7 +301,7 @@ jobs:
       - name: Install Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: "1.26.2"
+          go-version: "1.27.3"
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -340,32 +312,22 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-go-
 
-      - name: Setup MSYS2
-        uses: msys2/setup-msys2@66cd2cce69caa17b53920067426061ca1de3a884 # v2.32.0
-        with:
-          path-type: inherit
-
-      - name: Install Windows dependencies
-        shell: msys2 {0}
-        run: |
-          pacman -S --noconfirm git mingw-w64-x86_64-gcc mingw-w64-x86_64-SDL2
-
       - name: Install Go dependencies
-        shell: msys2 {0}
+        shell: bash
         run: |
-          go get -v
+          go mod download
           go install github.com/tc-hib/go-winres@d743268d7ea168077ddd443c4240562d4f5e8c3e  # v0.3.3
 
       - name: Build GUI
-        shell: msys2 {0}
+        shell: bash
         run: |
           go-winres make --product-version "git-tag"
-          CGO_ENABLED=1 GOOS=windows GOARCH=amd64 go build -v -tags "static gui" -ldflags "-s -w -H=windowsgui -extldflags=-static -X 'equilotl/buildinfo.InstallerGitHash=$(git rev-parse HEAD)' -X 'equilotl/buildinfo.InstallerTag=${{ github.ref_name }}'" -o Equilotl.exe
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -v -tags "static gui" -ldflags "-s -w -H=windowsgui -X 'equilotl/buildinfo.InstallerGitHash=$(git rev-parse HEAD)' -X 'equilotl/buildinfo.InstallerTag=${{ github.ref_name }}'" -o Equilotl.exe
 
       - name: Build CLI
-        shell: msys2 {0}
+        shell: bash
         run: |
-          CGO_ENABLED=1 GOOS=windows GOARCH=amd64 go build -v -tags "cli" -ldflags "-s -w -X 'equilotl/buildinfo.InstallerGitHash=$(git rev-parse HEAD)' -X 'equilotl/buildinfo.InstallerTag=${{ github.ref_name }}'" -o EquilotlCli.exe
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -v -tags "cli" -ldflags "-s -w -X 'equilotl/buildinfo.InstallerGitHash=$(git rev-parse HEAD)' -X 'equilotl/buildinfo.InstallerTag=${{ github.ref_name }}'" -o EquilotlCli.exe
           cp EquilotlCli.exe EquilotlCli-x64.exe # Explicit arch in the name, winget picks installers by it
 
       - name: Upload artifact
@@ -387,7 +349,7 @@ jobs:
       - name: Install Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: "1.26.2"
+          go-version: "1.27.3"
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -398,39 +360,17 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-arm64-go-
 
-      - name: Install llvm-mingw
-        shell: pwsh
-        run: |
-          $version = "20260908"
-          $sha256 = "1bcf74d06b724aeecaa6412ca85f5b26fb1da770e7cdcefa9263c9c5c3ad34b6"
-          $zip = "$env:RUNNER_TEMP\llvm-mingw.zip"
-          Invoke-WebRequest "https://github.com/mstorsjo/llvm-mingw/releases/download/$version/llvm-mingw-$version-ucrt-x86_64.zip" -OutFile $zip
-          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $sha256) { throw "llvm-mingw checksum mismatch" }
-          Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP
-          "$env:RUNNER_TEMP\llvm-mingw-$version-ucrt-x86_64\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
-
       - name: Install Go dependencies
         shell: bash
         run: |
-          go get -v
+          go mod download
           go install github.com/tc-hib/go-winres@d743268d7ea168077ddd443c4240562d4f5e8c3e
-
-      - name: Recreate vendor for ARM64 GUI
-        shell: bash
-        run: |
-          go mod vendor
-          git apply --ignore-whitespace patches/windows-arm64.patch
-          python .github/scripts/patch-cimgui-char-type.py
-
-      - name: Build ARM64 GUI libraries
-        shell: bash
-        run: bash .github/scripts/build-windows-arm64-gui.sh
 
       - name: Build GUI
         shell: bash
         run: |
           "$(go env GOPATH)/bin/go-winres" make --arch arm64 --product-version "git-tag"
-          CGO_ENABLED=1 GOOS=windows GOARCH=arm64 CC=aarch64-w64-mingw32-clang CXX=aarch64-w64-mingw32-clang++ go build -v -tags "static gui" -ldflags "-s -w -H=windowsgui -extldflags=-static -X 'equilotl/buildinfo.InstallerGitHash=$(git rev-parse HEAD)' -X 'equilotl/buildinfo.InstallerTag=${{ github.ref_name }}'" -o Equilotl-arm64.exe
+          CGO_ENABLED=0 GOOS=windows GOARCH=arm64 go build -v -tags "static gui" -ldflags "-s -w -H=windowsgui -X 'equilotl/buildinfo.InstallerGitHash=$(git rev-parse HEAD)' -X 'equilotl/buildinfo.InstallerTag=${{ github.ref_name }}'" -o Equilotl-arm64.exe
 
       - name: Build CLI
         shell: bash
