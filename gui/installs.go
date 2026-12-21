@@ -27,13 +27,40 @@ const (
 	installRowStackWidth = 600
 )
 
+func (a *app) visibleInstalls() []*installer.DiscordInstall {
+	phoenix := a.runtimeTab.Get() == 1
+	var visible []*installer.DiscordInstall
+	for _, d := range a.installs.Get() {
+		if d.IsPhoenix() == phoenix {
+			visible = append(visible, d)
+		}
+	}
+	return visible
+}
+
+func (a *app) selectVisible() *installer.DiscordInstall {
+	installs := a.visibleInstalls()
+	if previous := a.selected.Peek(); previous != nil {
+		if match := installer.FindInstallByPath(installs, previous.Path, a.runtimeTab.Peek() == 1); match != nil {
+			a.selected.Set(match)
+			return match
+		}
+	}
+	if len(installs) > 0 {
+		a.selected.Set(installs[0])
+	} else {
+		a.selected.Set(nil)
+	}
+	return nil
+}
+
 func (a *app) refresh() *installer.DiscordInstall {
-	previous := a.selected.Peek()
 	installs := installer.FindDiscords()
 	for _, dir := range a.custom {
-		d := installer.ParseCustomInstall(dir)
-		if d != nil && installer.FindInstallByPath(installs, d.Path) == nil {
-			installs = append(installs, d)
+		for _, d := range installer.ParseCustomInstalls(dir) {
+			if installer.FindInstallByPath(installs, d.Path, d.IsPhoenix()) == nil {
+				installs = append(installs, d)
+			}
 		}
 	}
 	channels := []string{"stable", "ptb", "canary", "dev", "development"}
@@ -45,36 +72,33 @@ func (a *app) refresh() *installer.DiscordInstall {
 		return cmp.Compare(a.Path, b.Path)
 	})
 	c := ui.Current()
-	a.issues = make(map[*installer.DiscordInstall]*ui.Signal[string])
+	a.health = make(map[*installer.DiscordInstall]*ui.Signal[*installer.InstallHealth])
 	for _, d := range installs {
-		issue := ui.NewSignal("")
-		a.issues[d] = issue
-		if d.IsPatched {
+		health := ui.NewSignal[*installer.InstallHealth](nil)
+		a.health[d] = health
+		if !d.IsPhoenix() && (d.IsPatched || installer.IsDevInstall) {
 			go func() {
-				result := d.InstallIssue()
-				c.Post(func() { issue.Set(result) })
+				result := d.CheckInstall()
+				c.Post(func() { health.Set(&result) })
 			}()
+		} else {
+			health.Set(&installer.InstallHealth{})
 		}
 	}
+	initial := a.installs.Peek() == nil
 	a.installs.Set(installs)
+	if initial && len(installs) > 0 && len(a.visibleInstalls()) == 0 {
+		a.runtimeTab.Set(1)
+	}
 	a.scanDenied.Set(installer.MacDiscordScanDenied)
-	var match *installer.DiscordInstall
-	if previous != nil {
-		match = installer.FindInstallByPath(installs, previous.Path)
-	}
-	if match == nil && len(installs) > 0 {
-		a.selected.Set(installs[0])
-	} else {
-		a.selected.Set(match)
-	}
-	return match
+	return a.selectVisible()
 }
 
 func (a *app) moveSelection(step int) {
 	if a.busy() {
 		return
 	}
-	installs := a.installs.Peek()
+	installs := a.visibleInstalls()
 	index := slices.Index(installs, a.selected.Peek()) + step
 	if index >= 0 && index < len(installs) {
 		a.selected.Set(installs[index])
@@ -83,7 +107,13 @@ func (a *app) moveSelection(step int) {
 
 func (a *app) listHeader() {
 	ui.Row().Style(s.Gap(10), s.Wrap(true)).Children(func() {
-		ui.Text("Select a Discord Install").Style(textSize(26), semibold, s.TextColor(fg1))
+		tabs := ui.Tabs(a.runtimeTab, "Electron", "Phoenix")
+		for i := range 2 {
+			tabs.Choice(i).Disabled(a.busy).Style(
+				body, semibold, s.Padding(10, 16), s.Cursor(s.CursorPointer), colorTransition,
+				s.TextColor(grey1), s.Hover(s.Background(bg3)), s.Checked(s.TextColor(fg1)),
+			)
+		}
 		ui.Spacer()
 		iconButton("add", "Add custom install", a.pickLocation).
 			Disabled(a.busy).Tooltip("Add a custom location not already detected")
@@ -110,9 +140,12 @@ func (a *app) installList(list ui.Element) {
 	ui.Shortcut(0, ui.KeyUp, func() { a.moveSelection(-1) })
 	ui.Shortcut(0, ui.KeyDown, func() { a.moveSelection(1) })
 	ui.Dynamic(func() {
-		installs := a.installs.Get()
+		installs := a.visibleInstalls()
 		if len(installs) == 0 && !a.scanDenied.Get() {
-			message := "No Discord installs found. Install Discord or drop its folder here."
+			message := "No Electron installs found."
+			if a.runtimeTab.Get() == 1 {
+				message = "No Phoenix installs found."
+			}
 			if runtime.GOOS == "linux" {
 				message += " Snap is not supported."
 			}
@@ -124,7 +157,7 @@ func (a *app) installList(list ui.Element) {
 	})
 }
 
-func installStatus(d *installer.DiscordInstall, issue string) {
+func installStatus(d *installer.DiscordInstall, health installer.InstallHealth) {
 	status := func(label, glyph string, color s.Color) {
 		ui.Row().Style(s.Gap(8), s.TextColor(color), s.NoShrink(true)).Children(func() {
 			icon(glyph, 18)
@@ -133,8 +166,10 @@ func installStatus(d *installer.DiscordInstall, issue string) {
 	}
 
 	switch {
-	case issue != "":
+	case health.Issue != "":
 		status("Needs repair", "warning", yellow)
+	case health.DevRoot != "" && d.IsPatched:
+		status("Dev build", "build", blue)
 	case d.IsPatched && d.IsOpenAsar():
 		status("Equicord + OpenAsar", "check_circle", green)
 	case d.IsPatched:
@@ -167,9 +202,6 @@ func (a *app) installRow(list ui.Element, d *installer.DiscordInstall) {
 	ui.OnCleanup(mygo.CurrentWindow().OnFocus(checkRunning))
 
 	name := d.DisplayName()
-	if d.IsPhoenix() {
-		name += " (Phoenix)"
-	}
 	if d.IsFlatpak {
 		name += " (Flatpak)"
 	}
@@ -198,8 +230,12 @@ func (a *app) installRow(list ui.Element, d *installer.DiscordInstall) {
 				ui.Text(d.Path).Style(small, s.TextColor(grey2), s.SingleLine(true)).
 					TooltipTruncated()
 			})
-			issue := a.issues[d]
-			ui.Dynamic(func() { installStatus(d, issue.Get()) })
+			health := a.health[d]
+			ui.Dynamic(func() {
+				if result := health.Get(); result != nil {
+					installStatus(d, *result)
+				}
+			})
 		})
 	})
 	folderItems := folderMenu(d.Path)
@@ -289,22 +325,32 @@ func (a *app) addLocations(paths []string) {
 	if len(paths) == 0 || a.busy() || a.dialog.Peek() != nil {
 		return
 	}
-	var selected string
+	var selected *installer.DiscordInstall
 	var invalid []string
 	for _, dir := range paths {
-		d := installer.ParseCustomInstall(dir)
-		if d == nil {
+		matches := installer.ParseCustomInstalls(dir)
+		if len(matches) == 0 {
 			invalid = append(invalid, dir)
 			continue
 		}
-		selected = d.Path
-		if installer.FindInstallByPath(a.installs.Peek(), d.Path) == nil && !slices.Contains(a.custom, dir) {
+		selected = matches[0]
+		for _, d := range matches {
+			if d.IsPhoenix() == (a.runtimeTab.Peek() == 1) {
+				selected = d
+			}
+		}
+		if !slices.Contains(a.custom, dir) {
 			a.custom = append(a.custom, dir)
 		}
 	}
-	if selected != "" {
+	if selected != nil {
+		if selected.IsPhoenix() {
+			a.runtimeTab.Set(1)
+		} else {
+			a.runtimeTab.Set(0)
+		}
 		a.refresh()
-		a.selected.Set(installer.FindInstallByPath(a.installs.Peek(), selected))
+		a.selected.Set(installer.FindInstallByPath(a.installs.Peek(), selected.Path, selected.IsPhoenix()))
 	}
 	if len(invalid) != 0 {
 		message := "Choose the base Discord install folder."

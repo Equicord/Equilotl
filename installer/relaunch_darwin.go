@@ -65,6 +65,10 @@ func (di *DiscordInstall) findRunningInstance() *RunningDiscord {
 
 	macosDir := path.Join(resolvePath(di.Path), "Contents", "MacOS")
 	rawMacosDir := path.Join(di.Path, "Contents", "MacOS")
+	if di.IsPhoenix() {
+		rawMacosDir = path.Dir(di.phoenixExe)
+		macosDir = resolvePath(rawMacosDir)
+	}
 	selfPid := os.Getpid()
 
 	for _, kp := range procs {

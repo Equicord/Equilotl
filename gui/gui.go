@@ -29,10 +29,11 @@ const (
 )
 
 type app struct {
+	runtimeTab *ui.Signal[int]
 	installs   *ui.Signal[[]*installer.DiscordInstall]
 	selected   *ui.Signal[*installer.DiscordInstall]
 	custom     []string
-	issues     map[*installer.DiscordInstall]*ui.Signal[string]
+	health     map[*installer.DiscordInstall]*ui.Signal[*installer.InstallHealth]
 	scanDenied *ui.Signal[bool]
 
 	release          *ui.Signal[releaseInfo]
@@ -55,6 +56,7 @@ func Run() {
 	mygo.App.SetName(windowTitle)
 	mygo.App.WhenReady(func() {
 		a := &app{
+			runtimeTab: ui.NewSignal(0),
 			installs:   ui.NewSignalFunc([]*installer.DiscordInstall(nil), slices.Equal[[]*installer.DiscordInstall]),
 			selected:   ui.NewSignal[*installer.DiscordInstall](nil),
 			scanDenied: ui.NewSignal(false),
@@ -88,6 +90,7 @@ func (a *app) view() {
 	c := ui.Current()
 	applyTheme(c)
 	a.waitForRelease(installer.InitGithubDownloader())
+	ui.Watch(a.runtimeTab.Get, func(_, _ int) { a.selectVisible() })
 	c.Post(func() { a.refresh() })
 	if buildinfo.InstallerTag != buildinfo.VersionUnknown && installer.FilesDirErr == nil {
 		updatePending := ui.NewSignal(false)

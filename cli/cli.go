@@ -364,8 +364,8 @@ func promptDiscord(action, dir, branch string, allowBack bool) (*installer.Disco
 	}
 
 	if dir != "" {
-		if discord := installer.ParseCustomInstall(dir); discord != nil {
-			return discord, nil
+		if matches := installer.ParseCustomInstalls(dir); len(matches) > 0 {
+			return matches[0], nil
 		}
 
 		die(dir + " is not a valid Discord install. Hint: snap is not supported")

@@ -33,7 +33,7 @@ func (a *app) actionError(target *installer.DiscordInstall, kind action, err err
 		cancel:  "Close",
 		onConfirm: func() {
 			selected := a.selected.Peek()
-			if selected == nil || selected.Path != target.Path {
+			if selected == nil || selected.Path != target.Path || selected.IsPhoenix() != target.IsPhoenix() {
 				ui.Current().Toast("The original installation is no longer available.")
 				return
 			}

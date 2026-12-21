@@ -102,7 +102,8 @@ func (di *DiscordInstall) findRunningInstance() *RunningDiscord {
 		_ = windows.CloseHandle(snapshot)
 	}()
 
-	resolvedPath := resolvePath(di.Path)
+	dir := di.runtimeDir()
+	resolvedPath := resolvePath(dir)
 	selfPid := uint32(os.Getpid())
 
 	var result RunningDiscord
@@ -122,7 +123,7 @@ func (di *DiscordInstall) findRunningInstance() *RunningDiscord {
 		}
 
 		exePath, pathErr := queryProcessImagePath(handle)
-		if pathErr == nil && (isPathWithinDir(exePath, resolvedPath, true) || isPathWithinDir(exePath, di.Path, true)) {
+		if pathErr == nil && (isPathWithinDir(exePath, resolvedPath, true) || isPathWithinDir(exePath, dir, true)) {
 			result.pids = append(result.pids, int(pid))
 
 			if result.exe == "" && !isIgnoredHelperBinary(exePath) {

@@ -81,7 +81,8 @@ func (di *DiscordInstall) findRunningInstance() *RunningDiscord {
 	}
 
 	selfPid := os.Getpid()
-	resolvedPath := resolvePath(di.Path)
+	dir := di.runtimeDir()
+	resolvedPath := resolvePath(dir)
 	flatpakID := ""
 	if di.IsFlatpak {
 		flatpakID = getFlatpakAppId(di.Path)
@@ -144,7 +145,7 @@ func (di *DiscordInstall) findRunningInstance() *RunningDiscord {
 		}
 		exe = strings.TrimSuffix(exe, " (deleted)")
 
-		if !isPathWithinDir(exe, resolvedPath, false) && !isPathWithinDir(exe, di.Path, false) {
+		if !isPathWithinDir(exe, resolvedPath, false) && !isPathWithinDir(exe, dir, false) {
 			continue
 		}
 		if isIgnoredHelperBinary(exe) || isElectronHelperArgv(cmdline[1:]) {

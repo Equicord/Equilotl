@@ -67,7 +67,6 @@ func FindDiscords() []*DiscordInstall {
 		dir := path.Join(supportBase, branchDir)
 		if discord := findPhoenix(dir, branch); discord != nil {
 			discords = append(discords, discord)
-			continue
 		}
 		entries, err := os.ReadDir(dir)
 		if err != nil {

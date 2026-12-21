@@ -21,6 +21,13 @@ type RunningDiscord struct {
 	flatpak string
 }
 
+func (di *DiscordInstall) runtimeDir() string {
+	if di.IsPhoenix() {
+		return di.resourcesPath
+	}
+	return path.Dir(di.resourcesPath)
+}
+
 func resolvePath(p string) string {
 	cleaned := path.Clean(p)
 	if resolved, err := path.EvalSymlinks(cleaned); err == nil {

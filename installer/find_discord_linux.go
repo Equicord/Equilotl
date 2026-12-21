@@ -247,7 +247,8 @@ func FindDiscords() []*DiscordInstall {
 		if discord := findPhoenix(discordDir, getBranch(name)); discord != nil {
 			log.Scan.Debug("Found Discord Phoenix install at ", discordDir)
 			discords = append(discords, discord)
-		} else if discord := parseDiscordNew(discordDir, getBranch(name), false); discord != nil {
+		}
+		if discord := parseDiscordNew(discordDir, getBranch(name), false); discord != nil {
 			log.Scan.Debug("Found Discord install at ", discordDir)
 			discords = append(discords, discord)
 		}

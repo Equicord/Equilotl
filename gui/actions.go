@@ -18,6 +18,8 @@ import (
 type action string
 
 const (
+	build           action = "Build Equicord"
+	rebuild         action = "Rebuild Equicord"
 	install         action = "Install Equicord"
 	update          action = "Update Equicord"
 	repair          action = "Repair Equicord"
@@ -37,8 +39,12 @@ func (a *app) actions() {
 	}
 
 	info := a.release.Get()
-	issue := a.issues[d].Get()
-	outdated := !d.IsPhoenix() && info.ready && info.failure == "" && !installer.IsDevInstall && info.installed != info.latest
+	health := a.health[d].Get()
+	if health == nil {
+		return
+	}
+	issue := health.Issue
+	outdated := health.DevRoot == "" && !d.IsPhoenix() && info.ready && info.failure == "" && !installer.IsDevInstall && info.installed != info.latest
 	if issue != "" {
 		ui.Row().Style(s.Gap(8), s.TextColor(yellow)).Children(func() {
 			icon("warning", 20)
@@ -65,6 +71,10 @@ func (a *app) actions() {
 	ui.Row().Style(s.Gap(10), s.Wrap(true)).Children(func() {
 		var primary ui.Element
 		switch {
+		case health.DevRoot != "" && (!d.IsPatched || health.NeedsBuild):
+			primary = add(build, "build", "Build Equicord from "+health.DevRoot)
+		case health.DevRoot != "":
+			primary = add(rebuild, "build", "Rebuild Equicord from "+health.DevRoot)
 		case !d.IsPatched:
 			primary = add(install, "file_download", "Install Equicord on "+d.DisplayName())
 		case issue != "" || !outdated:
@@ -124,6 +134,14 @@ func (a *app) perform(kind action) {
 	if a.busy() {
 		return
 	}
+	selected := a.selected.Peek()
+	if selected == nil {
+		return
+	}
+	health := a.health[selected].Peek()
+	if health == nil {
+		return
+	}
 	choice := a.refresh()
 	if choice == nil {
 		ui.Current().Toast("Discord installation no longer found. Select another installation.")
@@ -147,6 +165,9 @@ func (a *app) perform(kind action) {
 	var op operation
 	var work func() error
 	switch kind {
+	case build, rebuild:
+		op.stage = "Building Equicord"
+		work = func() error { return target.BuildDev(health.DevRoot) }
 	case install, repair:
 		op.stage = "Patching " + target.DisplayName()
 		op.downloadLabel = "Downloading Equicord"
@@ -167,7 +188,7 @@ func (a *app) perform(kind action) {
 		work = target.UninstallOpenAsar
 	}
 
-	a.run(&op, work, func(err error) {
+	done := func(err error) {
 		a.refresh()
 		if !target.IsPhoenix() && (kind == install || kind == repair || kind == update) {
 			info := a.release.Peek()
@@ -179,5 +200,17 @@ func (a *app) perform(kind action) {
 			return
 		}
 		a.postAction(&target, kind)
-	})
+	}
+	if kind == build || kind == rebuild {
+		a.dialog.Set(&dialog{
+			title:     string(kind) + "?",
+			color:     blue,
+			message:   "Run pnpm run build in " + health.DevRoot + "?",
+			confirm:   string(kind),
+			cancel:    "Cancel",
+			onConfirm: func() { a.run(&op, work, done) },
+		})
+		return
+	}
+	a.run(&op, work, done)
 }

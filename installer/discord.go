@@ -63,19 +63,24 @@ func findPhoenix(root, branch string) *DiscordInstall {
 	return &DiscordInstall{Path: root, Branch: branch, resourcesPath: dir, phoenixExe: exe, IsPatched: phoenix.IsPatched(exe)}
 }
 
-func ParseCustomInstall(dir string) *DiscordInstall {
-	if install := findPhoenix(dir, getBranch(dir)); install != nil {
-		return install
+func ParseCustomInstalls(dir string) []*DiscordInstall {
+	var installs []*DiscordInstall
+	if d := findPhoenix(dir, getBranch(dir)); d != nil {
+		installs = append(installs, d)
 	}
-	if install := parseDiscord(dir, ""); install != nil {
-		return install
+	d := parseDiscord(dir, "")
+	if d == nil {
+		d = parseDiscordNew(dir, "", strings.Contains(dir, "com.discordapp"))
 	}
-	return parseDiscordNew(dir, "", strings.Contains(dir, "com.discordapp"))
+	if d != nil {
+		installs = append(installs, d)
+	}
+	return installs
 }
 
-func FindInstallByPath(installs []*DiscordInstall, dir string) *DiscordInstall {
+func FindInstallByPath(installs []*DiscordInstall, dir string, phoenix bool) *DiscordInstall {
 	for _, d := range installs {
-		if d.Path == dir {
+		if d.Path == dir && d.IsPhoenix() == phoenix {
 			return d
 		}
 	}
@@ -87,12 +92,12 @@ func FindMatchingInstall(list []*DiscordInstall, target *DiscordInstall) *Discor
 		return nil
 	}
 
-	if match := FindInstallByPath(list, target.Path); match != nil {
+	if match := FindInstallByPath(list, target.Path, target.IsPhoenix()); match != nil {
 		return match
 	}
 
 	for _, install := range list {
-		if install.Branch == target.Branch && install.IsFlatpak == target.IsFlatpak {
+		if install.IsPhoenix() == target.IsPhoenix() && install.Branch == target.Branch && install.IsFlatpak == target.IsFlatpak {
 			return install
 		}
 	}
